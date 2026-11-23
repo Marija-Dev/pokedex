@@ -261,7 +261,7 @@ function imgNotAvailable() {
 
 function findPokemon() {
     let inputValue = document.getElementById("inputField").value.toLowerCase();
-    let pokemon = pokeData.filter(pokemon => pokemon.forms[0].name.toLowerCase().startsWith(inputValue));
+    let pokemon = pokeData.filter(pokemon => pokemon.forms[0].name.toLowerCase().includes(inputValue));
     filteredPokemon = pokemon;
     singlePokeCard.innerHTML = "";
     document.getElementById("pokemonResultsContainer").innerHTML = "";
@@ -388,29 +388,21 @@ function showNextResultsPokemon(id) {
         showNextResultsPokemonLoop(id, filteredPokeIndex);
     } else if (filteredPokemon.length > 1) {
         filteredPokeIndex++;
-        singlePokeDialog.innerHTML = getSinglePokemonDialogTemplate(filteredPokemon[filteredPokeIndex]);
-        showMainInfo(filteredPokemon[filteredPokeIndex].id);
-        hideDialogUndefinedTypes(filteredPokemon[filteredPokeIndex].id);
+        showPokemonInfoAndTypes(filteredPokeIndex);
     }
 }
 
 function showNextResultsPokemonLoop(id, filteredPokeIndex) {
     filteredPokeIndex = 0;
-    singlePokeDialog.innerHTML = getSinglePokemonDialogTemplate(filteredPokemon[filteredPokeIndex]);
-    showMainInfo(filteredPokemon[filteredPokeIndex].id);
-    hideDialogUndefinedTypes(filteredPokemon[filteredPokeIndex].id);
+    showPokemonInfoAndTypes(filteredPokeIndex);
 }
-
 
 function showPrevResultsPokemon(id) {
     let filteredPokeIndex = filteredPokemon.findIndex(pokemon => pokemon.id === id);
 
     if (filteredPokeIndex > 0) {
         filteredPokeIndex--;
-        singlePokeDialog.innerHTML = getSinglePokemonDialogTemplate(filteredPokemon[filteredPokeIndex]);
-        showMainInfo(filteredPokemon[filteredPokeIndex].id);
-        hideDialogUndefinedTypes(filteredPokemon[filteredPokeIndex].id);
-
+        showPokemonInfoAndTypes(filteredPokeIndex);
     } else if (filteredPokeIndex === 0) {
         showPrevResultsLoop(id);
     }
@@ -418,6 +410,10 @@ function showPrevResultsPokemon(id) {
 
 function showPrevResultsLoop(id) {
     filteredPokeIndex = filteredPokemon.length - 1;
+    showPokemonInfoAndTypes(filteredPokeIndex);
+}
+
+function showPokemonInfoAndTypes(filteredPokeIndex) {
     singlePokeDialog.innerHTML = getSinglePokemonDialogTemplate(filteredPokemon[filteredPokeIndex]);
     showMainInfo(filteredPokemon[filteredPokeIndex].id);
     hideDialogUndefinedTypes(filteredPokemon[filteredPokeIndex].id);
