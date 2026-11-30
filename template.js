@@ -114,8 +114,8 @@ function getEvoChainTemplate(pokemon, index) {
                     
                     </div>
 
-                    <p class="evo-names">${pokemon.chain.species.name.charAt(0).toUpperCase() + 
-                                           pokemon.chain.species.name.slice(1)}
+                    <p class="evo-names">${pokemon.species.name.charAt(0).toUpperCase() + 
+                                           pokemon.species.name.slice(1)}
                     </p>
                 </div>
 
@@ -124,8 +124,8 @@ function getEvoChainTemplate(pokemon, index) {
                     
                     </div>
                     
-                    <p class="evo-names">${pokemon.chain.evolves_to[0]?.species.name.charAt(0).toUpperCase() + 
-                                           pokemon.chain.evolves_to[0]?.species.name.slice(1)}
+                    <p class="evo-names">${pokemon.evolves_to[0]?.species.name.charAt(0).toUpperCase() + 
+                                           pokemon.evolves_to[0]?.species.name.slice(1)}
                     </p>
                 </div>
 
@@ -134,8 +134,8 @@ function getEvoChainTemplate(pokemon, index) {
                     
                     </div>
 
-                    <p class="evo-names">${pokemon.chain.evolves_to[0]?.evolves_to[0]?.species.name.charAt(0).toUpperCase() + 
-                                           pokemon.chain.evolves_to[0]?.evolves_to[0]?.species.name.slice(1)}
+                    <p class="evo-names">${pokemon.evolves_to[0]?.evolves_to[0]?.species.name.charAt(0).toUpperCase() + 
+                                           pokemon.evolves_to[0]?.evolves_to[0]?.species.name.slice(1)}
                     </p>
                 </div>
             </div>

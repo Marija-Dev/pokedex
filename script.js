@@ -1,52 +1,52 @@
 // @ts-nocheck
 
-const BASE_URL = "https://pokeapi.co/api/v2/pokemon?limit=300&offset=0";
-const EVO_CHAIN_URL = "https://pokeapi.co/api/v2/pokemon-species/?limit=300&offset=0";
 const subUrl = [];
 const pokeData = [];
 const pokeImg = [];
-const evoSubUrl = [];
-const evoChainData = [];
-const evoData = [];
-const evoChain = [];
 const singlePokeDialog = document.getElementById("singlePokemonDialog");
-let currentIndex = 40;
+let evoChainData = [];
+let currentIndex = 20;
 let singlePokeCard = document.getElementById("singlePokeCard");
 let maxStats = [255, 180, 230, 194, 230, 180];
 let currentPokeIndex = 0;
 let filteredPokemon = [];
+let limit = 20;
+let offset = 0;
 
 function init() {
     showLoadingSpinner();
 }
 
-async function showLoadingSpinner() {
+function showLoadingSpinner() {
     let loadingSpinner = document.getElementById("loadingSpinner");
     loadingSpinner.classList.remove("hidden");
-    await fetchPokemon();
-    await fetchEvoChain();
-    loadingSpinner.classList.add("hidden");
+
+    setTimeout(() => {
+        loadingSpinner.classList.add("hidden");
+    }, 3000);
+
+    setTimeout(() => {
+        fetchPokemon()
+    }, 2950);
 }
 
 async function fetchPokemon() {
-    let response = await fetch(BASE_URL);
+    let response = await fetch(`https://pokeapi.co/api/v2/pokemon?limit=${limit}&offset=${offset}`);
     let responseToJson = await response.json();
 
-    for (let index = 0; index < responseToJson.results.length; index++) {
-        subUrl.push(
-            {
-                url: responseToJson.results[index].url,
-            }
-        )
+    if (offset >= 300) {
+        return
     }
 
-    fetchSubURLs();
+    for (let index = 0; index < responseToJson.results.length; index++) {
+        subUrl.push({ url: responseToJson.results[index].url });
+    }
+    fetchSubURLs(responseToJson.results);
 }
 
-async function fetchSubURLs() {
-    let subUrlArray = subUrl.map(item => item.url);
-    let promises = await Promise.all(subUrlArray.map(async url => {
-        return (await fetch(url)).json();
+async function fetchSubURLs(responseToJson) {
+    let promises = await Promise.all(responseToJson.map(async item => {
+        return (await fetch(item.url)).json();
     }));
 
     for (let index = 0; index < promises.length; index++) {
@@ -57,55 +57,36 @@ async function fetchSubURLs() {
     renderPokemon(promises);
 }
 
-async function fetchEvoChain() {
-    let response = await fetch(EVO_CHAIN_URL);
+async function fetchEvoChain(id) {
+    let response = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${id}`);
     let responseToJson = await response.json();
 
-    for (let index = 0; index < responseToJson.results.length; index++) {
-        evoSubUrl.push(
-            {
-                url: responseToJson.results[index].url,
-            }
-        )
-    }
-    fetchEvoChainSubUrl();
+    console.log("Beispiel 1:", responseToJson.evolution_chain);
+    
+
+    await fetchEvoChainData(responseToJson);
 }
 
-async function fetchEvoChainSubUrl() {
-    let evoChainSubUrlArray = evoSubUrl.map(item => item.url);
-    let promises = await Promise.all(evoChainSubUrlArray.map(async url => {
-        return (await fetch(url)).json();
-    }));
+async function fetchEvoChainData(responseToJson) {
+    let promises = await fetch(responseToJson.evolution_chain.url);
+    let promisesToJson = await promises.json();
 
-    for (let index = 0; index < promises.length; index++) {
-        evoChainData.push(promises[index]);
-    }
+    console.log("Beispiel 2:", promisesToJson);
 
-    fetchEvolutionData();
-}
+    evoChainData.push(promisesToJson.chain);
 
-async function fetchEvolutionData() {
-    let evoDataArray = evoChainData.map(item => item.evolution_chain.url);
-    let promises = await Promise.all(evoDataArray.map(async url => {
-        return (await fetch(url)).json();
-    }));
-
-    for (let index = 0; index < promises.length; index++) {
-        evoData.push(promises[index]);
-        evoChain.push(promises[index].id + " " +
-            (promises[index].chain.species.name) + " " +
-            (promises[index].chain.evolves_to[0]?.species.name) + " " +
-            (promises[index].chain.evolves_to[0]?.evolves_to[0]?.species.name))
-    }
+    console.log("Beispiel 3:", evoChainData);
 }
 
 function renderPokemon(promises) {
-    for (let index = 0; index < promises.length - 260; index++) {
+    for (let index = 0; index < promises.length; index++) {
         let pokemon = promises[index];
 
         singlePokeCard.innerHTML += getSinglePokemonTemplate(pokemon);
         hideUndefinedTypes(pokemon);
     }
+
+    
 
     showLoadMoreButton();
     showFooter();
@@ -199,29 +180,28 @@ function statsBar(stats, index) {
     }
 }
 
-function showEvoChain(index) {
-    let pokemonIndex = evoData[index - 1];
+async function showEvoChain(id) {
+    evoChainData = [];
+    await fetchEvoChain(id);
+
     document.getElementById("dialogInfoCon").innerHTML = "";
+    document.getElementById("dialogInfoCon").innerHTML = getEvoChainTemplate(evoChainData[0]);
 
-    for (let index = 0; index < evoChainData.length; index++) {
-        document.getElementById("dialogInfoCon").innerHTML = getEvoChainTemplate(pokemonIndex);
-        evoChainUndefined(pokemonIndex);
-    }
-
-    showEvoImg(index);
+    evoChainUndefined(evoChainData);
+    showEvoImg(id);
 }
 
-function evoChainUndefined(pokemonIndex) {
-    if (pokemonIndex.chain.evolves_to[0]?.species.name === undefined) {
+function evoChainUndefined(evoChainData) {
+    if (evoChainData[0].evolves_to[0]?.species.name === undefined) {
         document.getElementById("secondEvoCon").innerHTML = "";
     }
 
-    if (pokemonIndex.chain.evolves_to[0]?.evolves_to[0]?.species.name === undefined) {
+    if (evoChainData[0].evolves_to[0]?.evolves_to[0]?.species.name === undefined) {
         document.getElementById("thirdEvoCon").innerHTML = "";
     }
 }
 
-function showEvoImg() {
+function showEvoImg(id) {
     let firstEvoCon = document.getElementById("firstEvoCon").textContent.trim();
     let secondEvoCon = document.getElementById("secondEvoCon").textContent.trim();
     let thirdEvoCon = document.getElementById("thirdEvoCon").textContent.trim();
@@ -231,6 +211,9 @@ function showEvoImg() {
 
         showEvoImgHelper(firstEvoCon, secondEvoCon, thirdEvoCon, pokeEvoImg);
     }
+
+    console.log("PokeImg", pokeImg);
+    
 
     imgNotAvailable();
 }
@@ -299,25 +282,25 @@ function findPokemonInputEmpty(pokemon) {
 }
 
 function loadMore() {
-    let limit = pokeData.length;
-    let addPokemon = 20;
-    let nextIndex = currentIndex + addPokemon;
+    let nextIndex = currentIndex + 20;
+    limit = 20;
+    offset = currentIndex;
+    fetchPokemon();
 
-    for (let index = currentIndex; index < nextIndex && index < limit; index++) {
+    for (let index = currentIndex; index < nextIndex && index < pokeData.length; index++) {
         let pokemon = pokeData[index];
         singlePokeCard.innerHTML += getSinglePokemonTemplate(pokemon);
         hideUndefinedTypes(pokemon);
     }
-
     currentIndex = nextIndex;
-    hideLoadMoreBtn(nextIndex);
+    // hideLoadMoreBtn(nextIndex);
 }
 
 function hideLoadMoreBtn(nextIndex) {
     let loadMoreButton = document.getElementById("loadMore");
     let inputValue = document.getElementById("inputField").value;
 
-    if (nextIndex >= pokeData.length || inputValue.length >= 3) {
+    if (nextIndex >= pokeData.length || inputValue.length >= 3 || currentIndex >= 300) {
         loadMoreButton.style = "display: none";
     }
 }
@@ -325,6 +308,10 @@ function hideLoadMoreBtn(nextIndex) {
 function showLoadMoreButton() {
     let loadMoreCon = document.getElementById("loadMoreCon");
     loadMoreCon.innerHTML = getLoadMoreTemplate();
+
+    if (currentIndex === 300) {
+        hideLoadMoreBtn();
+    }
 }
 
 function showNextPokemon(id) {
