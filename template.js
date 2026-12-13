@@ -102,8 +102,8 @@ function getStatsInfoTemplate(pokemon, index) {
            `
 }
 
-function getEvoChainImagesTemplate(pokeEvoImg) {
-    return `<img class="evo-chain-img" src="${pokeEvoImg.url}">
+function getEvoChainImagesTemplate(pokemonObj) {
+    return `<img class="evo-chain-img" src="${pokemonObj.sprites.other["dream_world"].front_default}">
            `
 }
 

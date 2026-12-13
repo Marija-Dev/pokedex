@@ -12,6 +12,7 @@ let currentPokeIndex = 0;
 let filteredPokemon = [];
 let limit = 20;
 let offset = 0;
+let evoChain = [];
 
 function init() {
     showLoadingSpinner();
@@ -61,9 +62,6 @@ async function fetchEvoChain(id) {
     let response = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${id}`);
     let responseToJson = await response.json();
 
-    console.log("Beispiel 1:", responseToJson.evolution_chain);
-    
-
     await fetchEvoChainData(responseToJson);
 }
 
@@ -71,11 +69,7 @@ async function fetchEvoChainData(responseToJson) {
     let promises = await fetch(responseToJson.evolution_chain.url);
     let promisesToJson = await promises.json();
 
-    console.log("Beispiel 2:", promisesToJson);
-
     evoChainData.push(promisesToJson.chain);
-
-    console.log("Beispiel 3:", evoChainData);
 }
 
 function renderPokemon(promises) {
@@ -85,8 +79,6 @@ function renderPokemon(promises) {
         singlePokeCard.innerHTML += getSinglePokemonTemplate(pokemon);
         hideUndefinedTypes(pokemon);
     }
-
-    
 
     showLoadMoreButton();
     showFooter();
@@ -99,17 +91,19 @@ function hideUndefinedTypes(pokemon) {
 }
 
 function openSinglePokemonDialog(id) {
-    let pokemon = pokeData.find(pokemon => pokemon.id === id);
-
+    let pokemon = pokeData.find(pokemon => pokemon.id === id) || filteredPokemon.find(pokemon => pokemon.id === id);
     singlePokeDialog.showModal();
-    singlePokeDialog.innerHTML = getSinglePokemonDialogTemplate(pokemon);
+
+    if (pokemon) {
+        singlePokeDialog.innerHTML = getSinglePokemonDialogTemplate(pokemon);
+    }
 
     hideDialogUndefinedTypes(id);
     showMainInfo(id);
 }
 
 function hideDialogUndefinedTypes(id) {
-    let pokemon = pokeData.find(pokemon => pokemon.id === id);
+    let pokemon = pokeData.find(pokemon => pokemon.id === id) || filteredPokemon.find(pokemon => pokemon.id === id);
 
     if (pokemon.types[1] === undefined) {
         document.getElementById(`dialogSecondType-${pokemon.id}`).innerHTML = "";
@@ -122,7 +116,7 @@ function closeDialog() {
 }
 
 function showMainInfo(id) {
-    let pokemon = pokeData.find(pokemon => pokemon.id === id);
+    let pokemon = pokeData.find(pokemon => pokemon.id === id) || filteredPokemon.find(pokemon => pokemon.id === id);
     let dialogInfoCon = document.getElementById("dialogInfoCon");
     dialogInfoCon.innerHTML = getMainInfoTemplate(pokemon);
 
@@ -158,14 +152,13 @@ function showAbilities(pokemon) {
 }
 
 function showStatsInfo(id) {
-    let pokemon = pokeData.find(pokemon => pokemon.id === id);
+    let pokemon = pokeData.find(pokemon => pokemon.id === id) || filteredPokemon.find(pokemon => pokemon.id === id);
     let allStats = pokemon.stats;
     document.getElementById("dialogInfoCon").innerHTML = "";
 
     for (let index = 0; index < allStats.length; index++) {
         let stats = pokemon.stats[index].base_stat;
         document.getElementById("dialogInfoCon").innerHTML += getStatsInfoTemplate(pokemon, index);
-
         statsBar(stats, index);
     }
 }
@@ -201,30 +194,44 @@ function evoChainUndefined(evoChainData) {
     }
 }
 
-function showEvoImg(id) {
+async function showEvoImg(id) {
     let firstEvoCon = document.getElementById("firstEvoCon").textContent.trim();
     let secondEvoCon = document.getElementById("secondEvoCon").textContent.trim();
     let thirdEvoCon = document.getElementById("thirdEvoCon").textContent.trim();
 
-    for (let index = 0; index < pokeImg.length; index++) {
-        let pokeEvoImg = pokeImg[index];
-
-        showEvoImgHelper(firstEvoCon, secondEvoCon, thirdEvoCon, pokeEvoImg);
-    }
-
-    console.log("PokeImg", pokeImg);
-    
-
+    fillEvoChain();
+    await showEvoImgForLoop(firstEvoCon, secondEvoCon, thirdEvoCon);
+    evoChain = [];
     imgNotAvailable();
 }
 
-function showEvoImgHelper(firstEvoCon, secondEvoCon, thirdEvoCon, pokeEvoImg) {
-    if (firstEvoCon.toLowerCase() === pokeEvoImg.name) {
-        document.getElementById("firstEvoImgCon").innerHTML = getEvoChainImagesTemplate(pokeEvoImg);
-    } else if (secondEvoCon.toLowerCase() === pokeEvoImg.name) {
-        document.getElementById("secondEvoImgCon").innerHTML = getEvoChainImagesTemplate(pokeEvoImg);
-    } else if (thirdEvoCon.toLowerCase() === pokeEvoImg.name) {
-        document.getElementById("thirdEvoImgCon").innerHTML = getEvoChainImagesTemplate(pokeEvoImg);
+async function showEvoImgForLoop(firstEvoCon, secondEvoCon, thirdEvoCon) {
+    for (let index = 0; index < evoChain.length; index++) {
+        let pokeEvoName = evoChain[index];
+        if (pokeEvoName === undefined) {
+            evoChainUndefined(evoChainData);
+            return
+        }
+        let response = await fetch(`https://pokeapi.co/api/v2/pokemon/${pokeEvoName}`);
+        let pokemonObj = await response.json();    
+
+        showEvoImgHelper(firstEvoCon, secondEvoCon, thirdEvoCon, pokeEvoName, pokemonObj);
+    }
+}
+
+function fillEvoChain() {
+    evoChain.push(evoChainData[0].species.name,
+        evoChainData[0]?.evolves_to[0]?.species.name,
+        evoChainData[0]?.evolves_to[0]?.evolves_to[0]?.species?.name);
+}
+
+function showEvoImgHelper(firstEvoCon, secondEvoCon, thirdEvoCon, pokeEvoName, pokemonObj) {
+    if (firstEvoCon.toLowerCase() === pokeEvoName) {
+        document.getElementById("firstEvoImgCon").innerHTML = getEvoChainImagesTemplate(pokemonObj);
+    } else if (secondEvoCon.toLowerCase() === pokeEvoName) {
+        document.getElementById("secondEvoImgCon").innerHTML = getEvoChainImagesTemplate(pokemonObj);
+    } else if (thirdEvoCon.toLowerCase() === pokeEvoName) {
+        document.getElementById("thirdEvoImgCon").innerHTML = getEvoChainImagesTemplate(pokemonObj);
     }
 }
 
@@ -242,19 +249,29 @@ function imgNotAvailable() {
     }
 }
 
-function findPokemon() {
+async function findPokemon() {
     let inputValue = document.getElementById("inputField").value.toLowerCase();
-    let pokemon = pokeData.filter(pokemon => pokemon.forms[0].name.toLowerCase().includes(inputValue));
+    let response = await fetch("https://pokeapi.co/api/v2/pokemon?limit=300&offset=0");
+    let responseToJson = await response.json();
+    let foundPokemon = responseToJson.results.filter(pokemon => pokemon.name.toLowerCase().includes(inputValue));
+    let pokemon = await Promise.all(foundPokemon.map(async item => {
+        return (await fetch(item.url)).json();
+    }));
+
     filteredPokemon = pokemon;
+
     singlePokeCard.innerHTML = "";
     document.getElementById("pokemonResultsContainer").innerHTML = "";
+
     if (inputValue.length < 3) {
         renderPokemon(pokeData);
         return
     }
+
     findSinglePokemon(pokemon);
     findPokemonHelper(pokemon);
     hideLoadMoreBtn(currentIndex + 20);
+
 }
 
 function findSinglePokemon(pokemon) {
@@ -293,7 +310,6 @@ function loadMore() {
         hideUndefinedTypes(pokemon);
     }
     currentIndex = nextIndex;
-    // hideLoadMoreBtn(nextIndex);
 }
 
 function hideLoadMoreBtn(nextIndex) {
@@ -410,4 +426,5 @@ function showFooter() {
     let footerCon = document.getElementById("footer");
     footerCon.innerHTML = getFooterTemplate();
 }
+
 
