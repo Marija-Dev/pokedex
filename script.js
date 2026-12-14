@@ -213,7 +213,7 @@ async function showEvoImgForLoop(firstEvoCon, secondEvoCon, thirdEvoCon) {
             return
         }
         let response = await fetch(`https://pokeapi.co/api/v2/pokemon/${pokeEvoName}`);
-        let pokemonObj = await response.json();    
+        let pokemonObj = await response.json();
 
         showEvoImgHelper(firstEvoCon, secondEvoCon, thirdEvoCon, pokeEvoName, pokemonObj);
     }
@@ -259,7 +259,6 @@ async function findPokemon() {
     }));
 
     filteredPokemon = pokemon;
-
     singlePokeCard.innerHTML = "";
     document.getElementById("pokemonResultsContainer").innerHTML = "";
 
@@ -271,7 +270,6 @@ async function findPokemon() {
     findSinglePokemon(pokemon);
     findPokemonHelper(pokemon);
     hideLoadMoreBtn(currentIndex + 20);
-
 }
 
 function findSinglePokemon(pokemon) {
@@ -332,53 +330,79 @@ function showLoadMoreButton() {
 
 function showNextPokemon(id) {
     let pokemonIndex = pokeData.findIndex(pokemon => pokemon.id === id);
-    currentPokeIndex = pokemonIndex;
+    let filteredPokemonIndex = filteredPokemon.findIndex(pokemon => pokemon.id === id);
+
+    resolveNextPokemonIndex(pokemonIndex, filteredPokemonIndex);
 
     if (currentPokeIndex < singlePokeCard.children.length - 1) {
         currentPokeIndex++;
         singlePokeDialog.innerHTML = getSinglePokemonDialogTemplate(pokeData[currentPokeIndex]);
         showMainInfo(id + 1);
         hideDialogUndefinedTypes(id + 1);
-    }
-    nextLoop(id);
-    showNextResultsPokemon(id);
+    } else { showNextResultsPokemon(id) }
+    nextLoop(id, filteredPokemonIndex);
 }
 
-function nextLoop(id) {
+function resolveNextPokemonIndex(pokemonIndex, filteredPokemonIndex) {
+    if (pokemonIndex != -1) {
+        currentPokeIndex = pokemonIndex;
+    } else {
+        currentPokeIndex = filteredPokemonIndex;
+    }
+}
+
+function nextLoop(id, filteredPokemonIndex) {
     let pokemon = pokeData.find(pokemon => pokemon.id === id);
 
-    if (pokemon.id === singlePokeCard.children.length) {
+    if (pokemon?.id === singlePokeCard.children.length) {
         currentPokeIndex = 0;
         id = 1;
         singlePokeDialog.innerHTML = getSinglePokemonDialogTemplate(pokeData[currentPokeIndex]);
         showMainInfo(id);
+    } else if (filteredPokemonIndex === filteredPokemon.length - 1) {
+        filteredPokemonIndex = 0;
     }
 }
 
 function showPrevPokemon(id) {
     let pokemonIndex = pokeData.findIndex(pokemon => pokemon.id === id);
-    currentPokeIndex = pokemonIndex;
+    let filteredPokemonIndex = filteredPokemon.findIndex(pokemon => pokemon.id === id);
 
+    resolvePrevPokemonIndex(pokemonIndex, filteredPokemonIndex);
+    showPrevPokemonHelper(id);
+    prevLoop(id, filteredPokemonIndex);
+}
+
+function resolvePrevPokemonIndex(pokemonIndex, filteredPokemonIndex) {
+    if (pokemonIndex != -1) {
+        currentPokeIndex = pokemonIndex;
+    } else {
+        currentPokeIndex = filteredPokemonIndex;
+    }
+}
+
+function showPrevPokemonHelper(id) {
     if ((currentPokeIndex > 0) && (currentPokeIndex < singlePokeCard.children.length)) {
         currentPokeIndex--;
         singlePokeDialog.innerHTML = getSinglePokemonDialogTemplate(pokeData[currentPokeIndex]);
         showMainInfo(id - 1);
         hideDialogUndefinedTypes(id - 1);
+    } else {
+        showPrevResultsPokemon(id)
     }
-
-    prevLoop(id);
-    showPrevResultsPokemon(id);
 }
 
-function prevLoop(id) {
+function prevLoop(id, filteredPokemonIndex) {
     let pokemonIndex = pokeData.findIndex(pokemon => pokemon.id === id);
     let pokemon = pokeData.find(pokemon => pokemon.id === id);
 
-    if (pokemon.id === 1) {
+    if (pokemon?.id === 1) {
         currentPokeIndex = singlePokeCard.children.length - 1;
         singlePokeDialog.innerHTML = getSinglePokemonDialogTemplate(pokeData[currentPokeIndex]);
         showMainInfo(currentPokeIndex + 1);
         hideDialogUndefinedTypes(currentPokeIndex + 1);
+    } else if (filteredPokemonIndex === 0) {
+        filteredPokemonIndex = filteredPokemon.length - 1
     }
 }
 
