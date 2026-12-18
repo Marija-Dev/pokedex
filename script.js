@@ -249,8 +249,19 @@ function imgNotAvailable() {
     }
 }
 
-async function findPokemon() {
+function findPokemon() {
     let inputValue = document.getElementById("inputField").value.toLowerCase();
+
+    if (inputValue.length < 3) {
+        document.getElementById("pokemonResultsContainer").innerHTML = "";
+        renderPokemon(pokeData.slice(0, 20));
+        return
+    } else {
+        fetchFoundPokemon(inputValue);
+    }
+}
+
+async function fetchFoundPokemon(inputValue) {
     let response = await fetch("https://pokeapi.co/api/v2/pokemon?limit=300&offset=0");
     let responseToJson = await response.json();
     let foundPokemon = responseToJson.results.filter(pokemon => pokemon.name.toLowerCase().includes(inputValue));
@@ -258,15 +269,17 @@ async function findPokemon() {
         return (await fetch(item.url)).json();
     }));
 
+    emptyHtmlContainer(pokemon);
+    findPokemonAndHideBtn(pokemon);
+}
+
+function emptyHtmlContainer(pokemon) {
     filteredPokemon = pokemon;
     singlePokeCard.innerHTML = "";
     document.getElementById("pokemonResultsContainer").innerHTML = "";
+}
 
-    if (inputValue.length < 3) {
-        renderPokemon(pokeData);
-        return
-    }
-
+function findPokemonAndHideBtn(pokemon) {
     findSinglePokemon(pokemon);
     findPokemonHelper(pokemon);
     hideLoadMoreBtn(currentIndex + 20);
@@ -388,7 +401,7 @@ function showPrevPokemonHelper(id) {
         showMainInfo(id - 1);
         hideDialogUndefinedTypes(id - 1);
     } else {
-        showPrevResultsPokemon(id)
+        showPrevResultsPokemon(id);
     }
 }
 
@@ -396,13 +409,13 @@ function prevLoop(id, filteredPokemonIndex) {
     let pokemonIndex = pokeData.findIndex(pokemon => pokemon.id === id);
     let pokemon = pokeData.find(pokemon => pokemon.id === id);
 
-    if (pokemon?.id === 1) {
+    if (pokemon?.id === 1 && singlePokeCard.children.length !== 0) {
         currentPokeIndex = singlePokeCard.children.length - 1;
         singlePokeDialog.innerHTML = getSinglePokemonDialogTemplate(pokeData[currentPokeIndex]);
         showMainInfo(currentPokeIndex + 1);
         hideDialogUndefinedTypes(currentPokeIndex + 1);
     } else if (filteredPokemonIndex === 0) {
-        filteredPokemonIndex = filteredPokemon.length - 1
+        filteredPokemonIndex = filteredPokemon.length - 1;
     }
 }
 
@@ -450,5 +463,3 @@ function showFooter() {
     let footerCon = document.getElementById("footer");
     footerCon.innerHTML = getFooterTemplate();
 }
-
-
