@@ -254,7 +254,7 @@ function findPokemon() {
 
     if (inputValue.length < 3) {
         document.getElementById("pokemonResultsContainer").innerHTML = "";
-        renderPokemon(pokeData.slice(0, 20));
+        renderPokemon(pokeData);
         return
     } else {
         fetchFoundPokemon(inputValue);
@@ -311,16 +311,12 @@ function findPokemonInputEmpty(pokemon) {
 
 function loadMore() {
     let nextIndex = currentIndex + 20;
+
     limit = 20;
     offset = currentIndex;
     fetchPokemon();
-
-    for (let index = currentIndex; index < nextIndex && index < pokeData.length; index++) {
-        let pokemon = pokeData[index];
-        singlePokeCard.innerHTML += getSinglePokemonTemplate(pokemon);
-        hideUndefinedTypes(pokemon);
-    }
     currentIndex = nextIndex;
+
 }
 
 function hideLoadMoreBtn(nextIndex) {
